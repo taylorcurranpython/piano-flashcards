@@ -27,7 +27,8 @@ CLEFS = {
     "bass": {"low": ("C", 2), "high": ("E", 4), "staff": (("F", 2), ("B", 3))},
 }
 
-scheduler = Scheduler(enable_fuzzing=False)
+# 95% target recall (FSRS default 90%) keeps known notes coming back: an instant first answer returns in 3 days, not 8.
+scheduler = Scheduler(desired_retention=0.95, enable_fuzzing=False)
 
 
 def _index(letter: str, octave: int) -> int:

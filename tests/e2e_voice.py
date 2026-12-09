@@ -143,6 +143,34 @@ def run_controlled(browser, base):
     return results
 
 
+def run_session_fill(browser, base):
+    """After run_controlled the 11 Treble staff notes are not due and the 9 ledger notes are new: Start on Treble · all
+    mixes the 9 due notes in with 6 staff notes to make 15, and the counter counts notes still to answer in
+    under 2s."""
+    page = browser.new_page()
+    page.add_init_script(FAKE_MIC)
+    route_assets(page)
+    open_drill(page, base)
+    page.click("text=Treble · all")
+    button = page.text_content("#startBtn")
+    page.click("#startBtn")
+    page.wait_for_function("() => S.state === 'ask'")
+    total, due = page.evaluate("[S.total, [S.cur.id, ...S.queue].map(id => byId[id].is_due)]")
+    left = page.text_content("#left")
+    print(f"  {button!r}: session of {total} notes, due pattern {''.join('d' if d else '-' for d in due)}; counter: {left}")
+    assert button == "Start · 9 due + 6 more" and total == 15 and sum(due) == 9
+    assert left.startswith("15 of 15 left")
+    page.keyboard.press(page.evaluate("S.cur.letter"))
+    page.wait_for_function("() => S.answered.length === 1 && S.state === 'ask'")
+    left = page.text_content("#left")
+    print(f"  after a fast right answer: {left}")
+    assert left.startswith("14 of 15 left")
+    picks = page.evaluate("spread(cards.map(c => c.id), 6).map(id => byId[id].clef + ':' + byId[id].pos)")
+    print(f"  6 notes spread over Everything: {picks}")
+    assert len(set(picks)) == 6 and {p.split(':')[0] for p in picks} == {"bass", "treble"}
+    page.close()
+
+
 def run_late_recognition(browser, base):
     """Slow recognizer whose result arrives after a noise burst that followed the answer: the grade on screen
     first uses the noise, but Vosk's word timestamp must re-time the answer before it is saved."""
@@ -213,6 +241,8 @@ def main():
                                                                      "--use-fake-ui-for-media-stream"])
             print("controlled mic:")
             run_controlled(browser, base)
+            print("session top-up and counter:")
+            run_session_fill(browser, base)
             print("late recognition after a noise:")
             run_late_recognition(browser, base)
             browser.close()

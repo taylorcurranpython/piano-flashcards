@@ -1,13 +1,14 @@
 'use strict';
 // Piano flashcards client. The server (/api/*) owns FSRS scheduling and history; this page picks the
-// due cards in the chosen scope, shows them in random order, times note-on-screen -> answer start,
-// and re-inserts missed/slow cards later in the same session.
+// due cards in the chosen scope, mixed in with known notes from across the staff up to SESSION_MIN, times
+// note-on-screen -> answer start, and re-inserts missed/slow cards later in the same session.
 const $ = id => document.getElementById(id);
 const LETTERS = 'CDEFGAB';
 const VIEWS = ['tokenView', 'homeView', 'drillView', 'doneView', 'statsView'];
 const params = new URLSearchParams(location.search);
 let token = localStorage.getItem('pf_token') || '';
 let cards = [], byId = {}, cfg = {easy_ms: 1000, good_ms: 2000};
+const SESSION_MIN = 15;
 let scopes = [], scope = null;
 
 function show(v) { VIEWS.forEach(x => $(x).classList.toggle('hidden', x !== v)); }
@@ -67,8 +68,8 @@ function renderScopes() {
     b.onclick = () => { scope = s; localStorage.setItem('pf_scope', s.label); renderScopes(); };
     $('scopes').appendChild(b);
   });
-  const due = dueIn(scope.ids);
-  $('startBtn').textContent = due ? `Start · ${due} due` : 'Practice weakest';
+  const due = dueIn(scope.ids), extra = Math.min(SESSION_MIN, scope.ids.length) - due;
+  $('startBtn').textContent = due ? `Start · ${due} due${extra > 0 ? ` + ${extra} more` : ''}` : 'Practice weakest';
   $('homeMsg').textContent = due ? '' : nextDueMsg(scope.ids);
 }
 function nextDueMsg(ids) {
@@ -115,6 +116,13 @@ function weakest(ids, n) {
   const score = c => (c.new ? 0.5 : c.retrievability) - (c.median_ms || cfg.good_ms) / 10000 - (c.last.length && !c.last[c.last.length - 1].ok ? 0.5 : 0);
   return shuffle(ids.map(id => byId[id]).sort((a, b) => score(a) - score(b)).slice(0, n).map(c => c.id));
 }
+function spread(ids, n) {
+  // n notes from across the staff: cut the notes (in staff order) into n runs and take the least-remembered of each.
+  const c = ids.map(id => byId[id]).sort((a, b) => a.clef.localeCompare(b.clef) || a.pos - b.pos);
+  n = Math.max(0, Math.min(n, c.length));
+  return Array.from({length: n}, (_, k) => c.slice(Math.floor(k * c.length / n), Math.floor((k + 1) * c.length / n))
+    .reduce((m, x) => x.retrievability < m.retrievability ? x : m).id);
+}
 async function start(practice) {
   // No note and no clock until voice is listening. The mic is requested inside this tap (iOS Safari needs a gesture).
   const go = S.go = {};
@@ -131,8 +139,12 @@ async function start(practice) {
   await loadState().catch(() => {});
   const due = scope.ids.filter(id => byId[id].is_due);
   S.practice = practice || !due.length;
-  S.queue = S.practice ? weakest(scope.ids, Math.min(10, scope.ids.length)) : shuffle(due);
+  // Due notes shuffled in among known notes from across the staff, so every session covers at least SESSION_MIN notes.
+  const want = Math.min(SESSION_MIN, scope.ids.length);
+  S.queue = S.practice ? weakest(scope.ids, want)
+    : shuffle([...due, ...spread(scope.ids.filter(id => !byId[id].is_due), want - due.length)]);
   if (!S.queue.length) return;
+  S.total = S.queue.length;
   S.answered = []; S.misses = {}; S.cur = null; S.active = true;
   $('scopeLbl').textContent = scope.label + (S.practice ? ' · practice' : '');
   show('drillView');
@@ -153,7 +165,8 @@ function next() {
   if (S.cur && id === S.cur.id && S.queue.length) { S.queue.splice(1, 0, id); id = S.queue.shift(); }
   S.cur = byId[id]; S.onset = null; S.state = 'shown';
   $('fb').textContent = ''; $('fb').className = ''; $('heard').textContent = '';
-  $('left').textContent = `${S.answered.length} done · ${S.queue.length + 1} left`;
+  // A note leaves the queue only when answered right in under good_ms, so this counts the notes still to get under 2s.
+  $('left').textContent = `${new Set([...S.queue, id]).size} of ${S.total} left · under ${cfg.good_ms / 1000}s`;
   $('timer').textContent = '0.0s'; clearInterval(S.tick);
   drawNote(S.cur);
   // Start the clock once the note has actually been painted.

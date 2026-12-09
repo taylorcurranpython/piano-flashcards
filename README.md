@@ -8,8 +8,8 @@ letter. The app times how fast you *start* answering and uses that to schedule w
 - **Timing:** from the note being drawn to the start of your speech, not to when recognition finishes.
 - **Scheduling:** [FSRS](https://github.com/open-spaced-repetition/py-fsrs) graded by speed.
   Wrong = Again, over 2s = Hard, 1–2s = Good, under 1s = Easy, aiming for 95% recall so known notes keep coming back.
-  A practice asks every due card in the chosen range, topped up to at least 15 notes with known notes from across the
-  staff, and runs until each one has been answered right in under 2s; missed and slow cards come back a few cards
+  A practice asks every due card in the chosen range, shuffled in with known notes from across the staff to make at
+  least 15 notes, and runs until each one has been answered right in under 2s; missed and slow cards come back a few cards
   later, and the counter shows how many notes are still left to get under 2s. "Keep practicing" drills your 15
   weakest cards.
 - **History:** every answer is stored with its time. Stats shows median time and accuracy per note.

@@ -1,6 +1,6 @@
 'use strict';
 // Piano flashcards client. The server (/api/*) owns FSRS scheduling and history; this page picks the
-// due cards in the chosen scope (topped up to SESSION_MIN with notes from across the staff), times
+// due cards in the chosen scope, mixed in with known notes from across the staff up to SESSION_MIN, times
 // note-on-screen -> answer start, and re-inserts missed/slow cards later in the same session.
 const $ = id => document.getElementById(id);
 const LETTERS = 'CDEFGAB';
@@ -139,10 +139,10 @@ async function start(practice) {
   await loadState().catch(() => {});
   const due = scope.ids.filter(id => byId[id].is_due);
   S.practice = practice || !due.length;
-  // Due notes first, then known notes from across the staff, so every session covers at least SESSION_MIN notes.
+  // Due notes shuffled in among known notes from across the staff, so every session covers at least SESSION_MIN notes.
   const want = Math.min(SESSION_MIN, scope.ids.length);
   S.queue = S.practice ? weakest(scope.ids, want)
-    : [...shuffle(due), ...shuffle(spread(scope.ids.filter(id => !byId[id].is_due), want - due.length))];
+    : shuffle([...due, ...spread(scope.ids.filter(id => !byId[id].is_due), want - due.length)]);
   if (!S.queue.length) return;
   S.total = S.queue.length;
   S.answered = []; S.misses = {}; S.cur = null; S.active = true;

@@ -145,8 +145,8 @@ def run_controlled(browser, base):
 
 def run_session_fill(browser, base):
     """After run_controlled the 11 Treble staff notes are not due and the 9 ledger notes are new: Start on Treble · all
-    asks the 9 due notes first, tops the session up to 15 with staff notes, and the counter counts notes still to
-    answer in under 2s."""
+    mixes the 9 due notes in with 6 staff notes to make 15, and the counter counts notes still to answer in
+    under 2s."""
     page = browser.new_page()
     page.add_init_script(FAKE_MIC)
     route_assets(page)
@@ -158,7 +158,7 @@ def run_session_fill(browser, base):
     total, due = page.evaluate("[S.total, [S.cur.id, ...S.queue].map(id => byId[id].is_due)]")
     left = page.text_content("#left")
     print(f"  {button!r}: session of {total} notes, due pattern {''.join('d' if d else '-' for d in due)}; counter: {left}")
-    assert button == "Start · 9 due + 6 more" and total == 15 and due == [True] * 9 + [False] * 6
+    assert button == "Start · 9 due + 6 more" and total == 15 and sum(due) == 9
     assert left.startswith("15 of 15 left")
     page.keyboard.press(page.evaluate("S.cur.letter"))
     page.wait_for_function("() => S.answered.length === 1 && S.state === 'ask'")

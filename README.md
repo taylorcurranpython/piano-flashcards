@@ -7,8 +7,11 @@ letter. The app times how fast you *start* answering and uses that to schedule w
   tracked separately. Pick treble or bass, staff notes or ledger lines, a custom range (savable), or everything.
 - **Timing:** from the note being drawn to the start of your speech, not to when recognition finishes.
 - **Scheduling:** [FSRS](https://github.com/open-spaced-repetition/py-fsrs) graded by speed.
-  Wrong = Again, over 2s = Hard, 1–2s = Good, under 1s = Easy. A practice runs until nothing in the chosen range
-  is due; missed and slow cards come back a few cards later. "Keep practicing" drills your weakest cards.
+  Wrong = Again, over 2s = Hard, 1–2s = Good, under 1s = Easy, aiming for 95% recall so known notes keep coming back.
+  A practice asks every due card in the chosen range, shuffled in with known notes from across the staff to make at
+  least 15 notes, and runs until each one has been answered right in under 2s; missed and slow cards come back a few cards
+  later, and the counter shows how many notes are still left to get under 2s. "Keep practicing" drills your 15
+  weakest cards.
 - **History:** every answer is stored with its time. Stats shows median time and accuracy per note.
 - **Voice:** offline [Vosk](https://github.com/ccoreilly/vosk-browser) in the browser (~40 MB model, downloaded once
   per device). `?engine=browser` uses the browser's own speech recognition instead. A–G keys also work on a laptop.
@@ -62,6 +65,7 @@ pip install -r requirements-dev.txt
 python -m tests.test_api      # catalog, grading, FSRS scheduling, auth
 python -m tests.e2e_voice     # needs Chrome: CHROME=/path/to/chrome or `playwright install chromium`
 python -m tests.e2e_pulse     # pulse drill with synthetic claps (same Chrome)
+python -m tests.e2e_voice_edges   # model download failure frees the mic; quiet answers with ?engine=browser
 ```
 
 `e2e_voice` plays recorded spoken note names (`tests/audio/`) into headless Chrome as its microphone. It runs the real
